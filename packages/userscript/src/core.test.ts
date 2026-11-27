@@ -1,5 +1,15 @@
 import { expect, test } from "vitest";
-import { cropRect, normalizeUrl } from "./core";
+import { cropRect, normalizeUrl, parseFps } from "./core";
+
+test("parseFps", () => {
+  expect(parseFps("5")).toBe(5);
+  expect(parseFps("30")).toBe(30);
+  expect(parseFps("0")).toBeNull();
+  expect(parseFps("31")).toBeNull();
+  expect(parseFps("2.5")).toBeNull();
+  expect(parseFps("")).toBeNull();
+  expect(parseFps("abc")).toBeNull();
+});
 
 test("normalizeUrl", () => {
   expect(normalizeUrl("127.0.0.1:47321")).toBe("ws://127.0.0.1:47321/");

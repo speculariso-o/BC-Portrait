@@ -60,7 +60,8 @@ Users install the loader from `https://<owner>.github.io/<repo>/bc-portrait.user
   - 顯示/隱藏: show or hide the overlay.
   - 設定／資訊…: the 設定 tab sets the listen address; the 資訊 tab shows the version, whether listening works, connected tabs and the last frame time.
   - 結束: quit.
-- **Game side:** type `/portrait` in BC chat to see the connection state, or `/portrait host:port` to change the address the userscript connects to. It is saved in localStorage.
+- **Game side:** type `/portrait` in BC chat to see the connection state, `/portrait host:port` to change the address the userscript connects to, or `/portrait fps N` (1–30, default 5) to change how often the portrait can update. Both are saved in localStorage.
+- **Background tabs:** the portrait keeps animating while the game tab is hidden, at the same rate.
 - **Several accounts or tabs:** the overlay shows the tab you focused last, and switching to another tab switches the overlay. Until any tab has been focused, every tab's portrait is shown.
 - **Defaults:** both sides use `127.0.0.1:47321`. App config is stored in the OS app-config dir as `config.json`.
 
@@ -68,7 +69,8 @@ Users install the loader from `https://<owner>.github.io/<repo>/bc-portrait.user
 
 - A non-loopback `ws://` host is blocked as mixed content on the https game page. A remote host needs `wss://` with a trusted certificate.
 - Newer Chrome may ask once for "local network access". Allow it.
-- The overlay sends at most 5 frames per second, so animated items look choppy.
+- At the default 5 fps, a few fast animations (fuck machine, futuristic crate, lucky wheel, bar stool) look choppy. A higher `/portrait fps` smooths them, but every frame is a PNG encode on the game thread.
+- A frozen or discarded tab (e.g. Chrome Memory Saver) stops updating.
 
 ## License
 
