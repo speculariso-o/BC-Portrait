@@ -31,7 +31,7 @@ const loader = `// ==UserScript==
 export default defineConfig({
   input: "src/index.ts",
   transform: { define: { __VERSION__: JSON.stringify(pkg.version) } },
-  output: { dir: "dist", entryFileNames: "bc-portrait.js", format: "iife" },
+  output: { dir: "dist", entryFileNames: "bc-portrait.js", format: "iife", minify: true, sourcemap: true },
   plugins: [
     {
       name: "userscript-loader",
