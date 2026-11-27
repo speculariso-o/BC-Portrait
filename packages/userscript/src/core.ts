@@ -11,14 +11,16 @@ export function normalizeUrl(input: string): string | null {
 }
 
 /**
- * Source/destination rects that crop the 500x1850 character canvas into the 500x1000 image
- * the game shows on screen. Mirrors DrawCharacter (Scripts/Drawing.js) with Zoom=1, X=Y=0.
+ * Source/destination rects that crop the character canvas into the 500x1000 image the game
+ * shows on screen. Mirrors DrawCharacter (Scripts/Drawing.js) with Zoom=1, X=Y=0.
+ * Some mods (e.g. Echo's clothing ext) widen the canvas and keep the character centered,
+ * so the source is the middle 500px of whatever width the canvas has.
  */
-export function cropRect(heightRatio: number, xOffset: number, yOffset: number, cutOff: boolean) {
+export function cropRect(heightRatio: number, xOffset: number, yOffset: number, cutOff: boolean, canvasWidth = 500) {
   const CanvasUpperOverflow = 700;
   const dy = cutOff ? 0 : yOffset;
   return {
-    sx: 0,
+    sx: (canvasWidth - 500) / 2,
     sy: CanvasUpperOverflow + (cutOff ? -yOffset / heightRatio : 0),
     sw: 500,
     sh: 1000 / heightRatio + (cutOff ? 0 : -yOffset / heightRatio),

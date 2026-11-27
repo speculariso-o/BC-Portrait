@@ -21,3 +21,7 @@ test("cropRect: shrunk and lowered character", () => {
 test("cropRect: raised character outside chat keeps the overflow above", () => {
   expect(cropRect(1, 0, -200, false)).toEqual({ sx: 0, sy: 700, sw: 500, sh: 1200, dx: 0, dy: -200, dw: 500, dh: 1200 });
 });
+
+test("cropRect: widened canvas (Echo's 1000px) crops the centered 500px", () => {
+  expect(cropRect(1, 0, 0, true, 1000)).toEqual({ sx: 250, sy: 700, sw: 500, sh: 1000, dx: 0, dy: 0, dw: 500, dh: 1000 });
+});

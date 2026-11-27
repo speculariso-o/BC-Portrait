@@ -15,11 +15,17 @@ BC page ── Tampermonkey userscript ──ws://127.0.0.1:47321──► Tauri
 
 ```sh
 pnpm install
-pnpm -C packages/userscript build   # → packages/userscript/dist/bc-portrait.user.js
+pnpm -C packages/userscript dev     # watch-build + serve dist/ on http://localhost:8090
 pnpm dev                            # run the app (pnpm build for a release bundle)
 ```
 
-Install `dist/bc-portrait.user.js` in Tampermonkey, then open BC. The overlay updates whenever your character changes.
+Open http://localhost:8090/bc-portrait.user.js and install it in Tampermonkey (one time). It is a small loader that injects `bc-portrait.js` from that URL on every page load. After a rebuild, refresh BC; there's no need to reinstall. The overlay updates whenever your character changes.
+
+To host the bundle elsewhere, build with the URL baked into the loader. Then upload `dist/bc-portrait.js` and install that `dist/bc-portrait.user.js`:
+
+```sh
+BASE_URL=https://example.com/bc-portrait/ pnpm -C packages/userscript build
+```
 
 ## Usage
 

@@ -6,7 +6,8 @@
     "moduleResolution": "bundler",
     "strict": true,
     "noEmit": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "types": ["node"]
   },
   "include": ["src", "rolldown.config.ts", "node_modules/bc-stubs/bc/**/*.d.ts"]
 }

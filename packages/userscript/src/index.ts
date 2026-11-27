@@ -1,4 +1,3 @@
-import bcModSdk from "bondage-club-mod-sdk";
 import { cropRect, normalizeUrl } from "./core";
 
 declare const __VERSION__: string;
@@ -20,7 +19,7 @@ const ctx = out.getContext("2d")!;
 function capture(src: HTMLCanvasElement): string {
   const hr = Player.HeightRatio;
   const yOffset = CharacterAppearanceYOffset(Player, hr);
-  const r = cropRect(hr, CharacterAppearanceXOffset(Player, hr), yOffset, yOffset >= 0 || ServerPlayerIsInChatRoom());
+  const r = cropRect(hr, CharacterAppearanceXOffset(Player, hr), yOffset, yOffset >= 0 || ServerPlayerIsInChatRoom(), src.width);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, 500, 1000);
   if (CharacterAppearsInverted(Player)) ctx.setTransform(-1, 0, 0, -1, 500, 1000);
