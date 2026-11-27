@@ -38,6 +38,20 @@ cargo xtask build --platform macos,windows
 
 This builds the userscript, then the app installers, and collects everything shippable in `dist/`: the `.dmg`, the `-setup.exe` and the userscript files. On macOS the Windows build cross-compiles with mingw-w64 and NSIS (`brew install mingw-w64 nsis`). Set `BASE_URL` to bake a hosted bundle URL into the loader.
 
+## CI and releases
+
+GitHub Actions (`.github/workflows/build.yml`) runs on every push and PR:
+
+1. **check** (Linux): commitlint on the new commits, the TypeScript typecheck, and the plugin tests.
+2. **build** (macOS and Windows runners): clippy, the Rust tests and `cargo xtask build`. `dist/` is uploaded as an artifact.
+
+Pushing a `v*` tag (for example `git tag v0.1.0 && git push --tags`) also:
+
+- creates a GitHub Release with the installers;
+- deploys the userscript to GitHub Pages. Users install the loader from `https://<owner>.github.io/<repo>/bc-portrait.user.js`, and it loads the bundle from the same site.
+
+To set up Pages once, go to repo **Settings → Pages → Source** and choose **GitHub Actions**.
+
 ## Usage
 
 - **Overlay:** drag it to move it. Scroll the mouse wheel or trackpad to resize it.
