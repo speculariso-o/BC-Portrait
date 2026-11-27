@@ -1,0 +1,5 @@
+# Only for `cargo xtask`; the Tauri app stays its own Cargo project.
+[workspace]
+members = ["xtask"]
+exclude = ["apps/desktop/src-tauri"]
+resolver = "2"

@@ -16,7 +16,7 @@ BC page ── Tampermonkey userscript ──ws://127.0.0.1:47321──► Tauri
 ```sh
 pnpm install
 pnpm -C packages/userscript dev     # watch-build + serve dist/ on http://localhost:8090
-pnpm dev                            # run the app (pnpm build for a release bundle)
+pnpm dev                            # run the app
 ```
 
 Open http://localhost:8090/bc-portrait.user.js and install it in Tampermonkey (one time). It is a small loader that injects `bc-portrait.js` from that URL on every page load. After a rebuild, refresh BC; there's no need to reinstall. The overlay updates whenever your character changes.
@@ -26,6 +26,17 @@ To host the bundle elsewhere, build with the URL baked into the loader. Then upl
 ```sh
 BASE_URL=https://example.com/bc-portrait/ pnpm -C packages/userscript build
 ```
+
+## Release build
+
+```sh
+cargo xtask build                            # current OS (same as `pnpm build`)
+cargo xtask build --platform macos           # universal .app + .dmg (Apple Silicon + Intel)
+cargo xtask build --platform windows         # NSIS installer
+cargo xtask build --platform macos,windows
+```
+
+This builds the userscript, then the app installers. They land in `apps/desktop/src-tauri/target/<target>/release/bundle/`. On macOS the Windows build cross-compiles with mingw-w64 and NSIS (`brew install mingw-w64 nsis`). Set `BASE_URL` to bake a hosted bundle URL into the loader.
 
 ## Usage
 
@@ -45,4 +56,3 @@ BASE_URL=https://example.com/bc-portrait/ pnpm -C packages/userscript build
 - A non-loopback `ws://` host is blocked as mixed content on the https game page. A remote host needs `wss://` with a trusted certificate.
 - Newer Chrome may ask once for "local network access". Allow it.
 - The overlay sends at most 5 frames per second, so animated items look choppy.
-- Windows builds must be made on Windows: `pnpm -C apps/desktop tauri build`.
