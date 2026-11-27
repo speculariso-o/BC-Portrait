@@ -36,7 +36,7 @@ cargo xtask build --platform windows         # NSIS installer
 cargo xtask build --platform macos,windows
 ```
 
-This builds the userscript, then the app installers. They land in `apps/desktop/src-tauri/target/<target>/release/bundle/`. On macOS the Windows build cross-compiles with mingw-w64 and NSIS (`brew install mingw-w64 nsis`). Set `BASE_URL` to bake a hosted bundle URL into the loader.
+This builds the userscript, then the app installers, and collects everything shippable in `dist/`: the `.dmg`, the `-setup.exe` and the userscript files. On macOS the Windows build cross-compiles with mingw-w64 and NSIS (`brew install mingw-w64 nsis`). Set `BASE_URL` to bake a hosted bundle URL into the loader.
 
 ## Usage
 
