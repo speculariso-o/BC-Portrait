@@ -58,7 +58,7 @@ Users install the loader from `https://<owner>.github.io/<repo>/bc-portrait.user
   - 置頂 / 置底: keep the window above or below other windows.
   - 滑鼠穿透: clicks pass through the overlay.
   - 顯示/隱藏: show or hide the overlay.
-  - 設定…: set the app's listen address.
+  - 設定／資訊…: the 設定 tab sets the listen address; the 資訊 tab shows the version, whether listening works, connected tabs and the last frame time.
   - 結束: quit.
 - **Game side:** type `/portrait` in BC chat to see the connection state, or `/portrait host:port` to change the address the userscript connects to. It is saved in localStorage.
 - **Several accounts or tabs:** the overlay shows the tab you focused last, and switching to another tab switches the overlay. Until any tab has been focused, every tab's portrait is shown.

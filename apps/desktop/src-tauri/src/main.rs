@@ -7,10 +7,11 @@ use std::{
     net::{TcpListener, ToSocketAddrs},
     path::PathBuf,
     sync::{
-        atomic::{AtomicU64, Ordering::Relaxed},
-        Arc,
+        atomic::{AtomicU64, AtomicUsize, Ordering::Relaxed},
+        Arc, OnceLock,
     },
     thread,
+    time::{SystemTime, UNIX_EPOCH},
 };
 use tauri::{
     menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem},
@@ -22,6 +23,11 @@ use tauri_plugin_window_state::StateFlags;
 const FRAME_PREFIX: &str = "data:image/png;base64,";
 /// Sent by a tab when the player focuses it; from then on only that tab's frames are shown.
 const FOCUS: &str = "focus";
+
+// Server status for the info tab (one server per app).
+static TABS: AtomicUsize = AtomicUsize::new(0);
+static LAST_FRAME_MS: AtomicU64 = AtomicU64::new(0); // unix ms, 0 = none yet
+static LISTEN_ERROR: OnceLock<String> = OnceLock::new();
 
 #[derive(Serialize, Deserialize)]
 #[serde(default)]
@@ -73,8 +79,8 @@ fn open_settings(app: &AppHandle) {
         return;
     }
     if let Ok(win) = WebviewWindowBuilder::new(app, "settings", WebviewUrl::App("settings.html".into()))
-        .title("BC Portrait 設定")
-        .inner_size(360.0, 150.0)
+        .title("BC Portrait")
+        .inner_size(360.0, 190.0)
         .resizable(false)
         .build()
     {
@@ -94,7 +100,7 @@ fn build_tray(app: &AppHandle, cfg: &Config) -> tauri::Result<()> {
             &through,
             &PredefinedMenuItem::separator(app)?,
             &MenuItem::with_id(app, "toggle", "顯示/隱藏", true, None::<&str>)?,
-            &MenuItem::with_id(app, "settings", "設定…", true, None::<&str>)?,
+            &MenuItem::with_id(app, "settings", "設定／資訊…", true, None::<&str>)?,
             &MenuItem::with_id(app, "quit", "結束", true, None::<&str>)?,
         ],
     )?;
@@ -140,6 +146,7 @@ fn serve(app: AppHandle, addr: String) {
         }),
         Err(e) => {
             eprintln!("listen on {addr} failed: {e}");
+            let _ = LISTEN_ERROR.set(e.to_string());
             if let Some(tray) = app.tray_by_id("main") {
                 let _ = tray.set_tooltip(Some(format!("監聽失敗 {addr}: {e}")));
             }
@@ -154,21 +161,50 @@ fn forward_frames(listener: TcpListener, show: impl Fn(&str) + Clone + Send + 's
     for (id, stream) in (1u64..).zip(listener.incoming()) {
         let Ok(stream) = stream else { continue };
         let (active, show) = (active.clone(), show.clone());
+        TABS.fetch_add(1, Relaxed);
         thread::spawn(move || {
-            let Ok(mut ws) = tungstenite::accept(stream) else { return };
-            // ponytail: base64 PNG frames ride the JSON event IPC; switch to binary + a custom URI scheme if animation lags
-            while let Ok(msg) = ws.read() {
-                let tungstenite::Message::Text(text) = msg else { continue };
-                if text.as_str() == FOCUS {
-                    active.store(id, Relaxed);
-                } else if text.starts_with(FRAME_PREFIX) && [0, id].contains(&active.load(Relaxed)) {
-                    // Anyone can connect to this port, so only image data URLs reach the webview.
-                    show(text.as_str());
+            if let Ok(mut ws) = tungstenite::accept(stream) {
+                // ponytail: base64 PNG frames ride the JSON event IPC; switch to binary + a custom URI scheme if animation lags
+                while let Ok(msg) = ws.read() {
+                    let tungstenite::Message::Text(text) = msg else { continue };
+                    if text.as_str() == FOCUS {
+                        active.store(id, Relaxed);
+                    } else if text.starts_with(FRAME_PREFIX) && [0, id].contains(&active.load(Relaxed)) {
+                        // Anyone can connect to this port, so only image data URLs reach the webview.
+                        LAST_FRAME_MS.store(now_ms(), Relaxed);
+                        show(text.as_str());
+                    }
                 }
             }
+            TABS.fetch_sub(1, Relaxed);
             // The focused tab is gone: show whichever tab sends next.
             let _ = active.compare_exchange(id, 0, Relaxed, Relaxed);
         });
+    }
+}
+
+fn now_ms() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64)
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Info {
+    version: String,
+    addr: String,
+    listen_error: Option<String>,
+    tabs: usize,
+    last_frame_ms: u64,
+}
+
+#[tauri::command]
+fn get_info(app: AppHandle) -> Info {
+    Info {
+        version: app.package_info().version.to_string(),
+        addr: load(&app).addr,
+        listen_error: LISTEN_ERROR.get().cloned(),
+        tabs: TABS.load(Relaxed),
+        last_frame_ms: LAST_FRAME_MS.load(Relaxed),
     }
 }
 
@@ -195,7 +231,7 @@ fn main() {
                 .with_state_flags(StateFlags::POSITION | StateFlags::SIZE)
                 .build(),
         )
-        .invoke_handler(tauri::generate_handler![get_addr, set_addr])
+        .invoke_handler(tauri::generate_handler![get_addr, set_addr, get_info])
         .setup(|app| {
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
@@ -227,9 +263,11 @@ mod tests {
 
         let (mut a, _) = connect(&url).unwrap();
         let (mut b, _) = connect(&url).unwrap();
+        assert_eq!(TABS.load(Relaxed), 2); // counted before the handshake completes
 
         a.send(frame("a1")).unwrap(); // nobody focused yet: shown
         assert_eq!(next(), "a1");
+        assert!(LAST_FRAME_MS.load(Relaxed) > 0);
 
         b.send(Message::text(FOCUS)).unwrap();
         b.send(frame("b1")).unwrap(); // same connection, so focus is applied first
