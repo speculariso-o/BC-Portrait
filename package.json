@@ -1,0 +1,10 @@
+{
+  "name": "bc-portrait",
+  "private": true,
+  "packageManager": "pnpm@12.9.1",
+  "scripts": {
+    "dev": "pnpm -C apps/desktop tauri dev",
+    "build": "pnpm -C packages/userscript build && pnpm -C apps/desktop tauri build",
+    "test": "pnpm -r test"
+  }
+}

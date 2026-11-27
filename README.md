@@ -1,0 +1,41 @@
+# BC Portrait
+
+Shows your Bondage Club character on the desktop as a live overlay: borderless, transparent, draggable, and controlled from the menu bar / tray (no dock or taskbar icon).
+
+```
+BC page ── Tampermonkey userscript ──ws://127.0.0.1:47321──► Tauri app ──► overlay window
+```
+
+| Package | What |
+|---|---|
+| `apps/desktop` | Tauri 2 app: WebSocket server, tray menu, overlay window |
+| `packages/userscript` | Userscript (TS, rolldown, vitest): hooks `CharacterAppearanceBuildCanvas`, sends the player's canvas as PNG |
+
+## Setup
+
+```sh
+pnpm install
+pnpm -C packages/userscript build   # → packages/userscript/dist/bc-portrait.user.js
+pnpm dev                            # run the app (pnpm build for a release bundle)
+```
+
+Install `dist/bc-portrait.user.js` in Tampermonkey, then open BC. The overlay updates whenever your character changes.
+
+## Usage
+
+- **Overlay:** drag it to move it. Scroll the mouse wheel or trackpad to resize it.
+- **Tray menu:**
+  - 置頂 / 置底: keep the window above or below other windows.
+  - 滑鼠穿透: clicks pass through the overlay.
+  - 顯示/隱藏: show or hide the overlay.
+  - 設定…: set the app's listen address.
+  - 結束: quit.
+- **Game side:** type `/portrait` in BC chat to see the connection state, or `/portrait host:port` to change the address the userscript connects to. It is saved in localStorage.
+- **Defaults:** both sides use `127.0.0.1:47321`. App config is stored in the OS app-config dir as `config.json`.
+
+## Limits
+
+- A non-loopback `ws://` host is blocked as mixed content on the https game page. A remote host needs `wss://` with a trusted certificate.
+- Newer Chrome may ask once for "local network access". Allow it.
+- The overlay sends at most 5 frames per second, so animated items look choppy.
+- Windows builds must be made on Windows: `pnpm -C apps/desktop tauri build`.

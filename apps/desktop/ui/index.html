@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <title>BC Portrait</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none; -webkit-user-select: none; cursor: grab; }
+    img { width: 100%; height: 100%; object-fit: contain; -webkit-user-drag: none; }
+    #wait { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 12px; background: rgb(0 0 0 / 0.55); color: #fff; font: 14px system-ui, sans-serif; }
+  </style>
+</head>
+<body>
+  <div id="wait">等待遊戲連線…</div>
+  <script>
+    const { event, window: tauriWindow, dpi } = window.__TAURI__;
+    const win = tauriWindow.getCurrentWindow();
+    const wait = document.getElementById("wait");
+    const portrait = new Image();
+    portrait.alt = "";
+    portrait.draggable = false;
+
+    // The placeholder stays until the first frame, then the portrait takes its place.
+    event.listen("frame", (e) => {
+      portrait.src = e.payload;
+      if (!portrait.isConnected) wait.replaceWith(portrait);
+    });
+
+    addEventListener("mousedown", (e) => {
+      if (e.button === 0) win.startDragging();
+    });
+
+    // Wheel / trackpad scroll resizes the window, keeping the 1:2 portrait ratio.
+    let height;
+    addEventListener("wheel", async (e) => {
+      height ??= (await win.innerSize()).toLogical(await win.scaleFactor()).height;
+      height = Math.min(3000, Math.max(200, height * Math.exp(-e.deltaY * 0.002)));
+      win.setSize(new dpi.LogicalSize(height / 2, height));
+    });
+  </script>
+</body>
+</html>

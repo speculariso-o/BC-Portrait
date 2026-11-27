@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <title>BC Portrait 設定</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { margin: 16px; font: 13px system-ui, sans-serif; }
+    input { display: block; width: 100%; box-sizing: border-box; margin: 4px 0 8px; padding: 4px 6px; }
+    #err { color: #d33; margin: 6px 0 0; }
+  </style>
+</head>
+<body>
+  <form id="form">
+    <label for="addr">監聽位址 (host:port)</label>
+    <input id="addr" required spellcheck="false">
+    <button>儲存並重啟</button>
+    <p id="err" role="alert"></p>
+  </form>
+  <script>
+    const { invoke } = window.__TAURI__.core;
+    const addr = document.getElementById("addr");
+    const err = document.getElementById("err");
+    invoke("get_addr").then((v) => (addr.value = v));
+    document.getElementById("form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      err.textContent = "";
+      invoke("set_addr", { addr: addr.value }).catch((m) => (err.textContent = m));
+    });
+  </script>
+</body>
+</html>
