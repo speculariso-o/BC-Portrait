@@ -12,3 +12,11 @@ tauri-plugin-window-state = "2"
 tungstenite = "0.30"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+
+# Smaller release binary (Tauri's app-size recommendations). panic stays "unwind" so a
+# panicking connection thread only drops that tab instead of killing the overlay.
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true
