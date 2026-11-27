@@ -40,17 +40,16 @@ This builds the userscript, then the app installers, and collects everything shi
 
 ## CI and releases
 
-GitHub Actions (`.github/workflows/build.yml`) runs on every push and PR:
+GitHub Actions (`.github/workflows/build.yml`):
 
-1. **check** (Linux): commitlint on the new commits, the TypeScript typecheck, and the plugin tests.
-2. **build** (macOS and Windows runners): clippy, the Rust tests and `cargo xtask build`. `dist/` is uploaded as an artifact.
+| Trigger | What runs |
+|---|---|
+| Every push and PR | **check**: commitlint, typecheck, plugin tests. **rust** (Linux): clippy, Rust tests. |
+| Push to `main` (including merges) | Also **pages**: deploys the userscript to GitHub Pages. |
+| `v*` tag | Also **desktop**: macOS and Windows installers, then a GitHub Release with them. |
+| Manual "Run workflow" button | Also **desktop**: installers as downloadable artifacts. No Release. |
 
-Pushing a `v*` tag (for example `git tag v0.1.0 && git push --tags`) also:
-
-- creates a GitHub Release with the installers;
-- deploys the userscript to GitHub Pages. Users install the loader from `https://<owner>.github.io/<repo>/bc-portrait.user.js`, and it loads the bundle from the same site.
-
-To set up Pages once, go to repo **Settings → Pages → Source** and choose **GitHub Actions**.
+Users install the loader from `https://<owner>.github.io/<repo>/bc-portrait.user.js`, and it loads the bundle from the same site. To set up Pages once, go to repo **Settings → Pages → Source** and choose **GitHub Actions**.
 
 ## Usage
 

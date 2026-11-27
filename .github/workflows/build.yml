@@ -1,10 +1,13 @@
 name: build
 
+# Every push/PR: checks + Rust lint/tests. Push to main: userscript → GitHub Pages.
+# v* tag or manual run: desktop installers (tag also makes a GitHub Release).
 on:
   push:
     branches: [main]
     tags: ["v*"]
   pull_request:
+  workflow_dispatch:
 
 env:
   HUSKY: 0 # no git hooks on CI
@@ -36,14 +39,63 @@ jobs:
             pnpm exec commitlint --from "$BASE_SHA" --to "$HEAD_SHA"
           elif git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
             pnpm exec commitlint --from "$BEFORE" --to "$GITHUB_SHA"
-          else # new branch/tag or force push: no usable range
+          else # new branch/tag, force push or manual run: no usable range
             pnpm exec commitlint --last
           fi
       - run: pnpm -C packages/userscript typecheck
       - run: pnpm test
 
-  build:
+  # Rust lint + tests on Linux (cheapest runner); installers are built only for releases.
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            apps/desktop/src-tauri -> target
+            . -> target
+      - run: cargo clippy --manifest-path apps/desktop/src-tauri/Cargo.toml --all-targets -- -D warnings
+      - run: cargo clippy -p xtask -- -D warnings
+      - run: cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml
+
+  # Userscript (loader + bundle) on every push to main, so merges go live right away.
+  # Needs Settings → Pages → Source: "GitHub Actions" once.
+  pages:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: check
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}bc-portrait.user.js
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm -C packages/userscript build
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: packages/userscript/dist
+      - id: deploy
+        uses: actions/deploy-pages@v5
+
+  # Desktop installers: v* tags, or the "Run workflow" button.
+  desktop:
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    needs: [check, rust]
     strategy:
       fail-fast: false
       matrix:
@@ -66,9 +118,6 @@ jobs:
             apps/desktop/src-tauri -> target
             . -> target
       - run: pnpm install --frozen-lockfile
-      - run: cargo clippy --manifest-path apps/desktop/src-tauri/Cargo.toml --all-targets -- -D warnings
-      - run: cargo clippy -p xtask -- -D warnings
-      - run: cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml
       - run: cargo xtask build --platform ${{ matrix.platform }}
       - uses: actions/upload-artifact@v7
         with:
@@ -78,7 +127,7 @@ jobs:
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: desktop
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -90,30 +139,3 @@ jobs:
       - run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
-
-  # Serves the userscript (loader + bundle) for the released version.
-  # Needs Settings → Pages → Source: "GitHub Actions" once.
-  pages:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}bc-portrait.user.js
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm -C packages/userscript build
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: packages/userscript/dist
-      - id: deploy
-        uses: actions/deploy-pages@v5
