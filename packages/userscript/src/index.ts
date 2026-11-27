@@ -40,14 +40,22 @@ function schedule() {
   timer ||= window.setTimeout(send, 200);
 }
 
+// The app shows only the tab the player focused last (several accounts may be open):
+// claim the overlay on focus and resend this tab's portrait.
+function claim() {
+  if (ws?.readyState !== WebSocket.OPEN) return;
+  if (document.hasFocus()) ws.send("focus");
+  lastFrame = "";
+  schedule();
+}
+
 function connect() {
   ws = new WebSocket(url);
-  ws.onopen = () => {
-    lastFrame = "";
-    schedule();
-  };
+  ws.onopen = claim;
   ws.onclose = () => setTimeout(connect, 3000);
 }
+
+addEventListener("focus", claim);
 
 const mod = bcModSdk.registerMod({
   name: "BCPortrait",

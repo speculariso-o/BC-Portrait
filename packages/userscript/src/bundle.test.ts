@@ -10,6 +10,7 @@ test("bundle registers the mod, its hook and the /portrait command", () => {
   const commands: string[] = [];
   const page: Record<string, unknown> = {
     URL,
+    addEventListener() {},
     localStorage: { getItem: () => null, setItem() {} },
     document: { createElement: () => ({ getContext: () => ({}) }) },
     WebSocket: class {},

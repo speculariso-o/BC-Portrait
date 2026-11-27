@@ -6,6 +6,10 @@ use std::{
     fs,
     net::{TcpListener, ToSocketAddrs},
     path::PathBuf,
+    sync::{
+        atomic::{AtomicU64, Ordering::Relaxed},
+        Arc,
+    },
     thread,
 };
 use tauri::{
@@ -16,6 +20,8 @@ use tauri::{
 use tauri_plugin_window_state::StateFlags;
 
 const FRAME_PREFIX: &str = "data:image/png;base64,";
+/// Sent by a tab when the player focuses it; from then on only that tab's frames are shown.
+const FOCUS: &str = "focus";
 
 #[derive(Serialize, Deserialize)]
 #[serde(default)]
@@ -126,31 +132,42 @@ fn build_tray(app: &AppHandle, cfg: &Config) -> tauri::Result<()> {
     Ok(())
 }
 
-/// WebSocket server: forwards PNG data-URL frames from the userscript to the portrait window.
+/// WebSocket server for the userscript; frames go to the portrait window.
 fn serve(app: AppHandle, addr: String) {
-    let listener = match TcpListener::bind(&addr) {
-        Ok(listener) => listener,
+    match TcpListener::bind(&addr) {
+        Ok(listener) => forward_frames(listener, move |frame| {
+            let _ = app.emit_to("main", "frame", frame);
+        }),
         Err(e) => {
             eprintln!("listen on {addr} failed: {e}");
             if let Some(tray) = app.tray_by_id("main") {
                 let _ = tray.set_tooltip(Some(format!("監聽失敗 {addr}: {e}")));
             }
-            return;
         }
-    };
-    for stream in listener.incoming().flatten() {
-        let app = app.clone();
+    }
+}
+
+/// Passes PNG data-URL frames to `show`, but only from the tab the player focused last
+/// (several tabs/accounts may be connected). Until any tab has focused, every tab is shown.
+fn forward_frames(listener: TcpListener, show: impl Fn(&str) + Clone + Send + 'static) {
+    let active = Arc::new(AtomicU64::new(0)); // connection id of the focused tab, 0 = none
+    for (id, stream) in (1u64..).zip(listener.incoming()) {
+        let Ok(stream) = stream else { continue };
+        let (active, show) = (active.clone(), show.clone());
         thread::spawn(move || {
             let Ok(mut ws) = tungstenite::accept(stream) else { return };
             // ponytail: base64 PNG frames ride the JSON event IPC; switch to binary + a custom URI scheme if animation lags
             while let Ok(msg) = ws.read() {
-                // Anyone can connect to this port, so only image data URLs reach the webview.
-                if let tungstenite::Message::Text(text) = msg {
-                    if text.starts_with(FRAME_PREFIX) {
-                        let _ = app.emit_to("main", "frame", text.as_str());
-                    }
+                let tungstenite::Message::Text(text) = msg else { continue };
+                if text.as_str() == FOCUS {
+                    active.store(id, Relaxed);
+                } else if text.starts_with(FRAME_PREFIX) && [0, id].contains(&active.load(Relaxed)) {
+                    // Anyone can connect to this port, so only image data URLs reach the webview.
+                    show(text.as_str());
                 }
             }
+            // The focused tab is gone: show whichever tab sends next.
+            let _ = active.compare_exchange(id, 0, Relaxed, Relaxed);
         });
     }
 }
@@ -191,4 +208,40 @@ fn main() {
         })
         .run(tauri::generate_context!())
         .expect("error while running BC Portrait");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{sync::mpsc, time::Duration};
+    use tungstenite::{connect, Message};
+
+    #[test]
+    fn only_the_last_focused_tab_is_shown() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("ws://{}", listener.local_addr().unwrap());
+        let (tx, rx) = mpsc::channel();
+        thread::spawn(move || forward_frames(listener, move |f| tx.send(f.to_string()).unwrap()));
+        let frame = |s: &str| Message::text(format!("{FRAME_PREFIX}{s}"));
+        let next = || rx.recv_timeout(Duration::from_secs(2)).unwrap().replace(FRAME_PREFIX, "");
+
+        let (mut a, _) = connect(&url).unwrap();
+        let (mut b, _) = connect(&url).unwrap();
+
+        a.send(frame("a1")).unwrap(); // nobody focused yet: shown
+        assert_eq!(next(), "a1");
+
+        b.send(Message::text(FOCUS)).unwrap();
+        b.send(frame("b1")).unwrap(); // same connection, so focus is applied first
+        assert_eq!(next(), "b1");
+        a.send(frame("a2")).unwrap(); // a is no longer focused: dropped
+        b.send(Message::text("not a frame")).unwrap(); // ignored
+        b.send(frame("b2")).unwrap();
+        assert_eq!(next(), "b2");
+
+        a.send(Message::text(FOCUS)).unwrap();
+        a.send(frame("a3")).unwrap();
+        assert_eq!(next(), "a3");
+        assert!(rx.recv_timeout(Duration::from_millis(200)).is_err(), "a2 must never be shown");
+    }
 }

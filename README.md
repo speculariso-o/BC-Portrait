@@ -37,6 +37,7 @@ BASE_URL=https://example.com/bc-portrait/ pnpm -C packages/userscript build
   - 設定…: set the app's listen address.
   - 結束: quit.
 - **Game side:** type `/portrait` in BC chat to see the connection state, or `/portrait host:port` to change the address the userscript connects to. It is saved in localStorage.
+- **Several accounts or tabs:** the overlay shows the tab you focused last, and switching to another tab switches the overlay. Until any tab has been focused, every tab's portrait is shown.
 - **Defaults:** both sides use `127.0.0.1:47321`. App config is stored in the OS app-config dir as `config.json`.
 
 ## Limits
