@@ -69,3 +69,7 @@ Users install the loader from `https://<owner>.github.io/<repo>/bc-portrait.user
 - A non-loopback `ws://` host is blocked as mixed content on the https game page. A remote host needs `wss://` with a trusted certificate.
 - Newer Chrome may ask once for "local network access". Allow it.
 - The overlay sends at most 5 frames per second, so animated items look choppy.
+
+## License
+
+[MIT](LICENSE)
