@@ -5,8 +5,9 @@ import { TICKER_SRC } from "./core";
 
 // Runs the built bundle against minimal BC stubs, catching startup crashes
 // (e.g. bundler interop) that the unit tests on core.ts can't see.
-test("bundle registers the mod, its hook and the /portrait command", () => {
+test("bundle registers the mod, its hook, the /portrait command and the settings page", () => {
   const mods: string[] = [];
+  const settings: string[] = [];
   const hooks: string[] = [];
   const commands: string[] = [];
   const intervals: number[] = [];
@@ -21,6 +22,7 @@ test("bundle registers the mod, its hook and the /portrait command", () => {
     document: { createElement: () => ({ getContext: () => ({}) }) },
     WebSocket: class {},
     CommandCombine: (c: ICommand) => commands.push(c.Tag),
+    PreferenceRegisterExtensionSetting: (s: PreferenceExtensionsSettingItem) => settings.push(s.Identifier),
     bcModSdk: {
       registerMod: (info: { name: string }) => {
         mods.push(info.name);
@@ -33,6 +35,7 @@ test("bundle registers the mod, its hook and the /portrait command", () => {
   expect(mods).toEqual(["BCPortrait"]);
   expect(hooks).toEqual(["CharacterAppearanceBuildCanvas"]);
   expect(commands).toEqual(["portrait"]);
+  expect(settings).toEqual(["BCPortrait"]);
   expect(intervals).toEqual([200]); // default 5 fps
 });
 
