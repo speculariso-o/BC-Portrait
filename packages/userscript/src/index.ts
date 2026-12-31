@@ -1,4 +1,5 @@
 import { cropRect, normalizeUrl, parseFps, TICKER_SRC } from "./core";
+import { t } from "./i18n";
 
 declare const __VERSION__: string;
 
@@ -79,7 +80,7 @@ mod.hookFunction("CharacterAppearanceBuildCanvas", 0, (args, next) => {
   return result;
 });
 
-const STATES = ["連線中", "已連線", "關閉中", "未連線"];
+const state = () => t().states[ws?.readyState ?? 3];
 
 function setUrl(next: string) {
   if (next === url) return;
@@ -94,21 +95,24 @@ function setFps(next: number) {
 
 CommandCombine({
   Tag: "portrait",
-  Description: "[host:port | fps 1-30]: 顯示或設定 BC Portrait app 的位址或每秒張數",
+  // A getter, so /help follows a language change.
+  get Description() {
+    return t().command;
+  },
   Action(arg) {
     const [cmd, value] = arg.trim().split(/\s+/);
     if (cmd === "fps") {
       if (value) {
         const next = parseFps(value);
-        if (!next) return ChatRoomSendLocal(`BC Portrait: 無效的 fps "${value}"，可用 1-30`);
+        if (!next) return ChatRoomSendLocal(`BC Portrait: ${t().badFps}`);
         setFps(next);
       }
     } else if (cmd) {
       const next = normalizeUrl(arg);
-      if (!next) return ChatRoomSendLocal(`BC Portrait: 無效的位址 "${arg}"，例如 127.0.0.1:47321`);
+      if (!next) return ChatRoomSendLocal(`BC Portrait: ${t().badUrl}`);
       setUrl(next);
     }
-    ChatRoomSendLocal(`BC Portrait: ${url} (${STATES[ws?.readyState ?? 3]})，${fps} fps`);
+    ChatRoomSendLocal(`BC Portrait: ${url} (${state()}), ${fps} fps`);
   },
 });
 
@@ -131,9 +135,9 @@ PreferenceRegisterExtensionSetting({
     DrawButton(1815, 75, 90, 90, "", "White", "Icons/Exit.png");
     MainCanvas.textAlign = "left";
     DrawText("BC Portrait", 500, 125, "Black", "Gray");
-    DrawText("App 位址", 500, 250, "Black", "Gray");
-    DrawText("每秒張數 (1-30)", 500, 350, "Black", "Gray");
-    DrawText(`狀態：${STATES[ws?.readyState ?? 3]}`, 500, 450, "Black", "Gray");
+    DrawText(t().address, 500, 250, "Black", "Gray");
+    DrawText(t().fps, 500, 350, "Black", "Gray");
+    DrawText(t().status + state(), 500, 450, "Black", "Gray");
     if (settingsError) DrawText(settingsError, 500, 550, "Red", "Black");
     MainCanvas.textAlign = "center";
     ElementPosition(URL_INPUT, 1250, 250, 600);
@@ -145,8 +149,8 @@ PreferenceRegisterExtensionSetting({
   exit() {
     const nextUrl = normalizeUrl(ElementValue(URL_INPUT));
     const nextFps = parseFps(ElementValue(FPS_INPUT));
-    if (!nextUrl) settingsError = "無效的位址，例如 127.0.0.1:47321";
-    else if (!nextFps) settingsError = "無效的每秒張數，可用 1-30";
+    if (!nextUrl) settingsError = t().badUrl;
+    else if (!nextFps) settingsError = t().badFps;
     else {
       setUrl(nextUrl);
       setFps(nextFps);

@@ -1,6 +1,9 @@
 // Hide the console window on Windows release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod i18n;
+
+use i18n::{t, Strings};
 use serde::{Deserialize, Serialize};
 use std::{
     fs,
@@ -89,9 +92,9 @@ fn open_settings(app: &AppHandle) {
 }
 
 fn build_tray(app: &AppHandle, cfg: &Config) -> tauri::Result<()> {
-    let top = CheckMenuItem::with_id(app, "top", "置頂", true, cfg.layer == "top", None::<&str>)?;
-    let bottom = CheckMenuItem::with_id(app, "bottom", "置底", true, cfg.layer == "bottom", None::<&str>)?;
-    let through = CheckMenuItem::with_id(app, "through", "滑鼠穿透", true, false, None::<&str>)?;
+    let top = CheckMenuItem::with_id(app, "top", t().top, true, cfg.layer == "top", None::<&str>)?;
+    let bottom = CheckMenuItem::with_id(app, "bottom", t().bottom, true, cfg.layer == "bottom", None::<&str>)?;
+    let through = CheckMenuItem::with_id(app, "through", t().through, true, false, None::<&str>)?;
     let menu = Menu::with_items(
         app,
         &[
@@ -99,9 +102,9 @@ fn build_tray(app: &AppHandle, cfg: &Config) -> tauri::Result<()> {
             &bottom,
             &through,
             &PredefinedMenuItem::separator(app)?,
-            &MenuItem::with_id(app, "toggle", "顯示/隱藏", true, None::<&str>)?,
-            &MenuItem::with_id(app, "settings", "設定／資訊…", true, None::<&str>)?,
-            &MenuItem::with_id(app, "quit", "結束", true, None::<&str>)?,
+            &MenuItem::with_id(app, "toggle", t().toggle, true, None::<&str>)?,
+            &MenuItem::with_id(app, "settings", t().open_settings, true, None::<&str>)?,
+            &MenuItem::with_id(app, "quit", t().quit, true, None::<&str>)?,
         ],
     )?;
 
@@ -148,7 +151,7 @@ fn serve(app: AppHandle, addr: String) {
             eprintln!("listen on {addr} failed: {e}");
             let _ = LISTEN_ERROR.set(e.to_string());
             if let Some(tray) = app.tray_by_id("main") {
-                let _ = tray.set_tooltip(Some(format!("監聽失敗 {addr}: {e}")));
+                let _ = tray.set_tooltip(Some(format!("{} {addr}: {e}", t().listen_failed)));
             }
         }
     }
@@ -209,6 +212,11 @@ fn get_info(app: AppHandle) -> Info {
 }
 
 #[tauri::command]
+fn get_strings() -> &'static Strings {
+    t()
+}
+
+#[tauri::command]
 fn get_addr(app: AppHandle) -> String {
     load(&app).addr
 }
@@ -216,7 +224,7 @@ fn get_addr(app: AppHandle) -> String {
 #[tauri::command]
 fn set_addr(app: AppHandle, addr: String) -> Result<(), String> {
     let addr = addr.trim().to_string();
-    addr.to_socket_addrs().map_err(|e| format!("無效的位址 {addr}: {e}"))?;
+    addr.to_socket_addrs().map_err(|e| format!("{} {addr}: {e}", t().bad_addr))?;
     let mut cfg = load(&app);
     cfg.addr = addr;
     save(&app, &cfg)?;
@@ -231,7 +239,7 @@ fn main() {
                 .with_state_flags(StateFlags::POSITION | StateFlags::SIZE)
                 .build(),
         )
-        .invoke_handler(tauri::generate_handler![get_addr, set_addr, get_info])
+        .invoke_handler(tauri::generate_handler![get_strings, get_addr, set_addr, get_info])
         .setup(|app| {
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);

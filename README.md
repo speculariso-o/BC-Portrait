@@ -81,13 +81,14 @@ Users install the loader from `https://<owner>.github.io/<repo>/bc-portrait.user
 
 - **Overlay:** drag it to move it. Scroll the mouse wheel or trackpad to resize it.
 - **Tray menu:**
-  - 置頂 / 置底: keep the window above or below other windows.
-  - 滑鼠穿透: clicks pass through the overlay.
-  - 顯示/隱藏: show or hide the overlay.
-  - 設定／資訊…: the 設定 tab sets the listen address; the 資訊 tab shows the version, whether listening works, connected tabs and the last frame time.
-  - 結束: quit.
+  - Always on top / Always on bottom: keep the window above or below other windows.
+  - Click-through: clicks pass through the overlay.
+  - Show/Hide: show or hide the overlay.
+  - Settings / Info…: the Settings tab sets the listen address; the Info tab shows the version, whether listening works, connected tabs and the last frame time.
+  - Quit: exit the app.
 - **Game side:** set the address and fps in **Preferences → Extensions → BC Portrait** (applied when you leave the page). Or type `/portrait` in BC chat to see the connection state, `/portrait host:port` to change the address the userscript connects to, or `/portrait fps N` (1–30, default 5) to change how often the portrait can update. Both are saved in localStorage.
 - **Background tabs:** the portrait keeps animating while the game tab is hidden, at the same rate.
+- **Language:** English, 繁體中文, 简体中文, Français and Русский, detected automatically; anything else shows English. The desktop app follows the OS language (restart it after a change), the userscript follows the language chosen in the game.
 - **Several accounts or tabs:** the overlay shows the tab you focused last, and switching to another tab switches the overlay. Until any tab has been focused, every tab's portrait is shown.
 - **Defaults:** both sides use `127.0.0.1:47321`. App config is stored in the OS app-config dir as `config.json`.
 

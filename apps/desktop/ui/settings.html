@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <title>BC Portrait</title>
@@ -21,31 +21,38 @@
 </head>
 <body>
   <div role="tablist" aria-label="BC Portrait">
-    <button type="button" role="tab" id="tab-settings" aria-selected="true">設定</button>
-    <button type="button" role="tab" id="tab-info" aria-selected="false" tabindex="-1">資訊</button>
+    <button type="button" role="tab" id="tab-settings" aria-selected="true" data-i18n="settings"></button>
+    <button type="button" role="tab" id="tab-info" aria-selected="false" tabindex="-1" data-i18n="info"></button>
   </div>
 
   <div role="tabpanel" aria-labelledby="tab-settings">
     <form id="form">
-      <label for="addr">監聽位址 (host:port)</label>
+      <label for="addr" data-i18n="addrLabel"></label>
       <input id="addr" required spellcheck="false">
-      <button>儲存並重啟</button>
+      <button data-i18n="save"></button>
       <p id="err" role="alert"></p>
     </form>
   </div>
 
   <div role="tabpanel" aria-labelledby="tab-info" tabindex="0" hidden>
     <dl>
-      <dt>版本</dt><dd id="version"></dd>
-      <dt>監聽位址</dt><dd id="listen"></dd>
-      <dt>已連線分頁</dt><dd id="tab-count"></dd>
-      <dt>最後收到畫面</dt><dd id="last-frame"></dd>
+      <dt data-i18n="version"></dt><dd id="version"></dd>
+      <dt data-i18n="listenAddr"></dt><dd id="listen"></dd>
+      <dt data-i18n="tabs"></dt><dd id="tab-count"></dd>
+      <dt data-i18n="lastFrame"></dt><dd id="last-frame"></dd>
     </dl>
   </div>
 
   <script>
     const { invoke } = window.__TAURI__.core;
     const $ = (id) => document.getElementById(id);
+
+    // Texts in the OS language, from src-tauri/src/i18n.rs
+    const strings = invoke("get_strings");
+    strings.then((s) => {
+      document.documentElement.lang = s.lang;
+      for (const el of document.querySelectorAll("[data-i18n]")) el.textContent = s[el.dataset.i18n];
+    });
 
     // Settings
     invoke("get_addr").then((v) => ($("addr").value = v));
@@ -58,11 +65,11 @@
     // Info, refreshed every second while its tab is open
     let poll = 0;
     async function refresh() {
-      const info = await invoke("get_info");
+      const [s, info] = await Promise.all([strings, invoke("get_info")]);
       $("version").textContent = info.version;
-      $("listen").textContent = info.listenError ? `${info.addr}（失敗：${info.listenError}）` : `${info.addr}（監聽中）`;
+      $("listen").textContent = info.listenError ? `${info.addr} (${s.listenFailed}: ${info.listenError})` : `${info.addr} (${s.listening})`;
       $("tab-count").textContent = info.tabs;
-      $("last-frame").textContent = info.lastFrameMs ? new Date(info.lastFrameMs).toLocaleTimeString() : "尚未收到";
+      $("last-frame").textContent = info.lastFrameMs ? new Date(info.lastFrameMs).toLocaleTimeString(s.lang) : s.noFrame;
     }
 
     // Tabs: selection follows focus; arrows/Home/End move between tabs (roving tabindex)

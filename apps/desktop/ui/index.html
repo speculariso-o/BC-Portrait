@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <title>BC Portrait</title>
@@ -10,14 +10,19 @@
   </style>
 </head>
 <body>
-  <div id="wait">等待遊戲連線…</div>
+  <div id="wait"></div>
   <script>
-    const { event, window: tauriWindow, dpi } = window.__TAURI__;
+    const { core, event, window: tauriWindow, dpi } = window.__TAURI__;
     const win = tauriWindow.getCurrentWindow();
     const wait = document.getElementById("wait");
     const portrait = new Image();
     portrait.alt = "";
     portrait.draggable = false;
+
+    core.invoke("get_strings").then((s) => {
+      document.documentElement.lang = s.lang;
+      wait.textContent = s.waiting;
+    });
 
     // The placeholder stays until the first frame, then the portrait takes its place.
     event.listen("frame", (e) => {
