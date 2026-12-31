@@ -11,7 +11,33 @@ BC page ── Tampermonkey userscript ──ws://127.0.0.1:47321──► Tauri
 | `apps/desktop` | Tauri 2 app: WebSocket server, tray menu, overlay window |
 | `packages/userscript` | Userscript (TS, rolldown, vitest): hooks `CharacterAppearanceBuildCanvas`, sends the player's canvas as PNG |
 
-## Setup
+## Installation
+
+You need the desktop app and the userscript, both on the same computer.
+
+### 1. Desktop app
+
+Download from the [latest release](https://github.com/speculariso-o/BC-Portrait/releases/latest). The app is not code-signed, so your OS warns you the first time.
+
+- **macOS** (`.dmg`, Apple Silicon and Intel): open it and drag **BC Portrait** to Applications. If macOS says the app is damaged or can't be verified, run this once, then open it again:
+
+  ```sh
+  xattr -cr "/Applications/BC Portrait.app"
+  ```
+
+- **Windows** (`-setup.exe`): run the installer. If SmartScreen appears, click **More info → Run anyway**.
+
+The app has no dock or taskbar icon. Look for it in the menu bar / tray.
+
+### 2. Userscript
+
+1. Install [Tampermonkey](https://www.tampermonkey.net/) in your browser. On Chrome and Edge, also follow its [instructions to allow user scripts](https://www.tampermonkey.net/faq.php#Q209).
+2. Open <https://speculariso-o.github.io/BC-Portrait/bc-portrait.user.js> and click **Install**.
+3. Start the desktop app, then load or refresh Bondage Club and log in. Your character appears in the overlay.
+
+The userscript updates itself on each page load. If nothing shows up, type `/portrait` in BC chat to see the connection state.
+
+## Development
 
 ```sh
 pnpm install
