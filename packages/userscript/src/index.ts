@@ -60,13 +60,30 @@ function claim() {
   dirty = true;
 }
 
+// The browser logs every failed connection and scripts can't silence it, so back off while
+// the app isn't running. Focusing the tab retries at once.
+const RETRY_MIN = 3000;
+const RETRY_MAX = 60_000;
+let retryDelay = RETRY_MIN;
+let retryTimer: ReturnType<typeof setTimeout> | undefined;
+
 function connect() {
+  clearTimeout(retryTimer);
   ws = new WebSocket(url);
-  ws.onopen = claim;
-  ws.onclose = () => setTimeout(connect, 3000);
+  ws.onopen = () => {
+    retryDelay = RETRY_MIN;
+    claim();
+  };
+  ws.onclose = () => {
+    retryTimer = setTimeout(connect, retryDelay);
+    retryDelay = Math.min(retryDelay * 2, RETRY_MAX);
+  };
 }
 
-addEventListener("focus", claim);
+addEventListener("focus", () => {
+  if (ws?.readyState === WebSocket.CLOSED) connect();
+  else claim();
+});
 
 const mod = bcModSdk.registerMod({
   name: "BCPortrait",
@@ -85,7 +102,9 @@ const state = () => t().states[ws?.readyState ?? 3];
 function setUrl(next: string) {
   if (next === url) return;
   localStorage.setItem(STORAGE_KEY, (url = next));
-  ws?.close(); // onclose reconnects to the new url
+  retryDelay = RETRY_MIN;
+  if (ws?.readyState === WebSocket.CLOSED) connect();
+  else ws?.close(); // onclose reconnects to the new url
 }
 
 function setFps(next: number) {

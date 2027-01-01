@@ -88,6 +88,7 @@ Users install the loader from `https://<owner>.github.io/<repo>/bc-portrait.user
   - Quit: exit the app.
 - **Game side:** set the address and fps in **Preferences → Extensions → BC Portrait** (applied when you leave the page). Or type `/portrait` in BC chat to see the connection state, `/portrait host:port` to change the address the userscript connects to, or `/portrait fps N` (1–30, default 5) to change how often the portrait can update. Both are saved in localStorage.
 - **Background tabs:** the portrait keeps animating while the game tab is hidden, at the same rate.
+- **Reconnecting:** while the app isn't running, the userscript retries after 3 s, then less and less often, up to once a minute. Focusing the game tab retries at once. The browser logs each failed try in the console; that is harmless.
 - **Language:** English, 繁體中文, 简体中文, Français and Русский, detected automatically; anything else shows English. The desktop app follows the OS language (restart it after a change), the userscript follows the language chosen in the game.
 - **Several accounts or tabs:** the overlay shows the tab you focused last, and switching to another tab switches the overlay. Until any tab has been focused, every tab's portrait is shown.
 - **Defaults:** both sides use `127.0.0.1:47321`. App config is stored in the OS app-config dir as `config.json`.
